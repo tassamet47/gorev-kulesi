@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Görev Kulesi · Göreve renk ver, kuleni inşa et</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+
+<meta name="description" content="Zamanlayıcı değil, 'Görsel İlerleme Kulesi' inşa edicisi. Görev yazılır, renk seçilir (Kod=Mavi, Mail=Turuncu, Spor=Yeşil). Süre kullanıcı biter (Stopwatch mantığı). Bittiğinde o renkte bir 'tuğla' kuleye eklenir. Gün sonu: Renkli bir kule skyline'ı.">
+<meta name="theme-color" content="#2980B9">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Görev Kulesi — Her Gün 1 Proje">
+<meta property="og:description" content="Pomodoro sıkıcı. Göreve 'renk' ver, bitir. Gün sonunda ne inşa ettiğini gör — kod=mavi, mail=turuncu, spor=yeşil tuğlalarla kendi kuleni çiz.">
+<meta property="og:url" content="https://tassamet47.github.io/gorev-kulesi/">
+<meta property="og:image" content="https://tassamet47.github.io/gorev-kulesi/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://tassamet47.github.io/gorev-kulesi/og-image.png">
+</head>
+<body>
+
+<!-- KARŞILAMA -->
+<div id="welcome" class="welcome" role="dialog" aria-labelledby="wTitle">
+  <div class="w-top">
+    <p class="eyebrow">Her Gün 1 Proje</p>
+    <h1 id="wTitle">Görev <span>Kulesi</span></h1>
+    <p class="w-sub">Zamanlayıcı değil, bir kule. Göreve renk ver, bitir; tuğlan kuleye düşsün.</p>
+    <ul class="legend" aria-label="Renk örnekleri">
+      <li><i style="background:#2f8fe0"></i>Kod = Mavi</li>
+      <li><i style="background:#ff8a1f"></i>Mail = Turuncu</li>
+      <li><i style="background:#2fc46f"></i>Spor = Yeşil</li>
+    </ul>
+  </div>
+  <div class="w-stage"><canvas id="heroCanvas" aria-label="Renkli tuğlaların üst üste dizilerek kule oluşturduğu canlı canlandırma" role="img"></canvas></div>
+  <div class="w-bottom">
+    <label class="field">
+      <span>Adın (isteğe bağlı)</span>
+      <input id="wName" type="text" maxlength="24" autocomplete="given-name" placeholder="Kulenin sahibi kim?">
+    </label>
+    <button id="wGo" class="btn primary big" type="button">Hadi, ilk tuğlayı koy</button>
+    <p class="note">Hesap yok, reklam yok. Her şey yalnızca cihazında saklanır.</p>
+  </div>
+</div>
+
+<!-- UYGULAMA -->
+<div id="app" class="app" hidden>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span><span>Görev Kulesi</span></div>
+    <a class="donate" href="https://www.shopier.com/TheGELISIM/54128400" target="_blank" rel="noopener">☕ Destek ol</a>
+  </header>
+
+  <main>
+    <!-- KULE -->
+    <section id="tab-kule" class="tab" aria-labelledby="tabKule">
+      <div class="daybar">
+        <div>
+          <h2 id="dayTitle">Bugün</h2>
+          <p id="daySub" class="muted"></p>
+        </div>
+        <button id="btnToday" class="btn ghost small" type="button" hidden>← Bugüne dön</button>
+        <span id="rank" class="rank" title="Rütben"></span>
+      </div>
+
+      <div class="stage">
+        <canvas id="towerCanvas" role="img" aria-label="Kule"></canvas>
+        <div id="emptyHint" class="empty-hint"><b>Arsa boş.</b><span>İlk tuğlanı aşağıdan başlat.</span></div>
+      </div>
+
+      <div id="counts" class="counts" aria-live="polite"></div>
+      <p id="statLine" class="statline"></p>
+
+      <div id="result" class="result" hidden></div>
+
+      <div id="composer" class="card composer">
+        <div id="idleView">
+          <h3>Yeni görev</h3>
+          <label class="field">
+            <span>Ne yapacaksın?</span>
+            <input id="taskName" type="text" maxlength="40" autocomplete="off" placeholder="Örn. Rapor taslağı">
+          </label>
+          <div id="recent" class="recent" aria-label="Son görevler"></div>
+          <div class="field"><span id="colorLbl">Rengini seç</span></div>
+          <div id="swatches" class="swatches" role="group" aria-labelledby="colorLbl"></div>
+          <button id="btnStart" class="btn primary big" type="button">▶ Başlat</button>
+        </div>
+        <div id="runView" hidden>
+          <div class="run-head"><i id="runDot" class="dot"></i><span id="runTitle" class="run-title"></span></div>
+          <div id="timer" class="timer" role="timer" aria-live="off">00:00</div>
+          <p id="runState" class="muted center">Kronometre çalışıyor</p>
+          <div class="run-btns">
+            <button id="btnPause" class="btn ghost" type="button">⏸ Duraklat</button>
+            <button id="btnFinish" class="btn primary" type="button">✓ Bitir</button>
+          </div>
+          <button id="btnCancel" class="btn link" type="button">Vazgeç</button>
+        </div>
+      </div>
+
+      <div id="shareRow" class="share-row">
+        <button id="btnShare" class="btn accent" type="button">📤 Bugünkü Kulemi Paylaş</button>
+        <button id="btnPng" class="btn ghost" type="button">⬇ PNG indir</button>
+      </div>
+      <div id="shareFallback" class="card fallback" hidden>
+        <p>Paylaşım metni panoya kopyalandı. Görseli indirip story'ne ekleyebilirsin.</p>
+        <div class="fb-btns">
+          <a id="waLink" class="btn ghost small" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp'ta paylaş</a>
+          <a id="dlLink" class="btn ghost small" href="#" download="gorev-kulesi.png">PNG'yi indir</a>
+        </div>
+      </div>
+      <p id="tip" class="tip"></p>
+    </section>
+
+    <!-- TAKVİM -->
+    <section id="tab-takvim" class="tab" aria-labelledby="tabTakvim" hidden>
+      <div class="cal-head">
+        <button id="prevM" class="icon-btn" type="button" aria-label="Önceki ay">‹</button>
+        <h2 id="monthTitle">Ay</h2>
+        <button id="nextM" class="icon-btn" type="button" aria-label="Sonraki ay">›</button>
+      </div>
+      <div class="cal-week" aria-hidden="true"></div>
+      <div id="calGrid" class="cal-grid"></div>
+      <div id="monthStats" class="month-stats"></div>
+      <div id="dayDetail" class="card day-detail"></div>
+    </section>
+
+    <!-- AYARLAR -->
+    <section id="tab-ayar" class="tab" aria-labelledby="tabAyar" hidden>
+      <h2>Ayarlar</h2>
+      <div class="card">
+        <label class="field">
+          <span>Adın</span>
+          <input id="setName" type="text" maxlength="24" placeholder="İsteğe bağlı">
+        </label>
+        <label class="switch">
+          <input id="setSound" type="checkbox">
+          <span class="slider" aria-hidden="true"></span>
+          <span>Tuğla düşme sesi</span>
+        </label>
+      </div>
+      <div class="card">
+        <h3>Verilerin</h3>
+        <p class="muted">Bütün kulelerin bu tarayıcıda saklanır. Sunucuya hiçbir şey gönderilmez.</p>
+        <button id="btnReset" class="btn danger" type="button">Tüm kuleleri sil</button>
+      </div>
+      <div class="card">
+        <h3>Nasıl çalışır?</h3>
+        <ol class="how">
+          <li>Göreve bir isim ver ve rengini seç.</li>
+          <li><b>Başlat</b> ile kronometreyi çalıştır. Süre sende; sen bitirince durur.</li>
+          <li><b>Bitir</b> dediğinde tuğla kuleye düşer. Uzun süren iş, kalın tuğla olur.</li>
+          <li>Gün sonunda kulenin görselini story'de paylaş.</li>
+        </ol>
+        <a class="donate wide" href="https://www.shopier.com/TheGELISIM/54128400" target="_blank" rel="noopener">☕ Destek ol</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot"><a href="https://tassamet47.github.io/hergun1proje/">Her Gün 1 Proje · hergun1site</a></footer>
+
+  <nav class="tabbar" role="tablist" aria-label="Bölümler">
+    <button id="tabKule" class="tabbtn on" role="tab" aria-selected="true" data-tab="kule" type="button"><span aria-hidden="true">🧱</span>Kule</button>
+    <button id="tabTakvim" class="tabbtn" role="tab" aria-selected="false" data-tab="takvim" type="button"><span aria-hidden="true">📅</span>Takvim</button>
+    <button id="tabAyar" class="tabbtn" role="tab" aria-selected="false" data-tab="ayar" type="button"><span aria-hidden="true">⚙️</span>Ayarlar</button>
+  </nav>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
